@@ -1,0 +1,50 @@
+import os
+import argparse
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+def main():
+    parser = argparse.ArgumentParser(description='Chatbot')
+    parser.add_argument('user_prompt', type=str, help='User prompt')
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    args = parser.parse_args()
+
+    load_dotenv()
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key: # do not use if api_key == None as it doesnt catch empty string
+        raise RuntimeError('env variable not found')
+
+    client = genai.Client(api_key=api_key)
+    messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
+    # contents = args.user_prompt
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}\n")
+
+    generate_content(client,messages, args.verbose)
+
+def generate_content(client, messages,verbose):
+    response = client.models.generate_content(
+        model = "gemini-3.1-flash-lite-preview",
+        contents = messages
+    )
+    if not response.usage_metadata: # better than using if response.usage_metadata == None
+        raise RuntimeError("Gemini API response appears to be malformed")
+    # bcos is None checks identity. == None checks equality.
+    # None is a real singleton object.
+    # is checks object identity.
+    # == checks value equality, and can be customized.
+    # So in Python, x is None means:
+    # “is x literally the one None object?”
+
+    if verbose:
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+    print('Response:')
+    print(response.text)
+
+
+
+if __name__ == "__main__":
+    main()
